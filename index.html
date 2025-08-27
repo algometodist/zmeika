@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Змейка - улучшенная версия</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --field-color: #16213e;
+            --snake-color: #00b4d8;
+            --snake-head-color: #90e0ef;
+            --food-color: #ff6b6b;
+            --text-color: #f0f0f0;
+            --overlay-bg: rgba(26, 26, 46, 0.9);
+            --button-bg: #4cc9f0;
+            --button-hover: #4895ef;
+            --accent-color: #7209b7;
+            --secondary-color: #3a0ca3;
+            --glow-color: rgba(76, 201, 240, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-color), #0f3460);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Анимированный фон */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        .bg-circle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--accent-color), transparent);
+            opacity: 0.5;
+            animation: float 15s infinite linear;
+        }
+
+        .bg-circle:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            top: 10%;
+            left: 10%;
+            animation-duration: 20s;
+        }
+
+        .bg-circle:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            top: 60%;
+            left: 80%;
+            animation-duration: 15s;
+            animation-delay: 2s;
+        }
+
+        .bg-circle:nth-child(3) {
+            width: 250px;
+            height: 250px;
+            top: 70%;
+            left: 15%;
+            animation-duration: 25s;
+            animation-delay: 1s;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            25% {
+                transform: translate(20px, 15px) rotate(5deg);
+            }
+            50% {
+                transform: translate(0, 30px) rotate(0deg);
+            }
+            75% {
+                transform: translate(-20px, 15px) rotate(-5deg);
+            }
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+        }
+
+        header {
+            margin-bottom: 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            padding: 15px;
+            background: rgba(26, 26, 46, 0.7);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(114, 9, 183, 0.3);
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            font-size: 2.8rem;
+            color: var(--accent-color);
+            text-shadow: 0 0 10px rgba(114, 9, 183, 0.7);
+            letter-spacing: 2px;
+        }
+
+        .scores {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin: 15px 0;
+            font-size: 1.3rem;
+        }
+
+        #score, #high-score {
+            font-weight: bold;
+            color: var(--snake-color);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            min-width: 100px;
+            display: inline-block;
+            text-align: center;
+        }
+
+        main {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 20px;
+        }
+
+        #game-canvas {
+            display: block;
+            background-color: var(--field-color);
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--overlay-bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .overlay h2 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: var(--accent-color);
+            text-shadow: 0 0 10px rgba(114, 9, 183, 0.7);
+        }
+
+        .overlay p {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            max-width: 80%;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        button {
+            background-color: var(--button-bg);
+            color: #fff;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin: 5px;
+        }
+
+        button:hover, button:focus {
+            background-color: var(--button-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            outline: none;
+        }
+
+        button:active {
+            transform: translateY(1px);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            background: rgba(26, 26, 46, 0.7);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(114, 9, 183, 0.3);
+        }
+
+        .d-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .d-pad button {
+            width: 70px;
+            height: 70px;
+            font-size: 1.8rem;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #up-btn {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        #left-btn {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        #right-btn {
+            grid-column: 3;
+            grid-row: 2;
+        }
+
+        #down-btn {
+            grid-column: 2;
+            grid-row: 3;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .difficulty {
+            margin: 15px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .difficulty label {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+            color: var(--snake-color);
+        }
+
+        .difficulty-select {
+            padding: 12px 20px;
+            border-radius: 50px;
+            background-color: rgba(0, 0, 0, 0.3);
+            color: var(--text-color);
+            border: 2px solid var(--accent-color);
+            font-size: 1rem;
+            width: 80%;
+            max-width: 250px;
+            text-align: center;
+            cursor: pointer;
+            appearance: none;
+        }
+
+        footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 1rem;
+            opacity: 0.9;
+            width: 100%;
+            max-width: 600px;
+            padding: 15px;
+            background: rgba(26, 26, 46, 0.7);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(114, 9, 183, 0.3);
+        }
+
+        @media (min-width: 768px) {
+            .mobile-controls {
+                display: none;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .desktop-controls {
+                display: none;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            button {
+                padding: 12px 25px;
+                font-size: 1rem;
+            }
+            
+            .d-pad button {
+                width: 60px;
+                height: 60px;
+            }
+        }
+
+        /* Стили для иконок */
+        .icon-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* Анимация появления */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease forwards;
+        }
+
+        /* Анимация пульсации для еды */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation">
+        <div class="bg-circle"></div>
+        <div class="bg-circle"></div>
+        <div class="bg-circle"></div>
+    </div>
+
+    <header class="fade-in">
+        <h1><i class="fas fa-dragon"></i> ЗМЕЙКА <i class="fas fa-dragon"></i></h1>
+        <div class="scores">
+            <div>Счёт: <span id="score" aria-live="polite">0</span></div>
+            <div>Рекорд: <span id="high-score">0</span></div>
+        </div>
+    </header>
+
+    <main class="fade-in">
+        <canvas id="game-canvas" width="400" height="400"></canvas>
+        
+        <div id="start-overlay" class="overlay">
+            <h2>ДОБРО ПОЖАЛОВАТЬ!</h2>
+            <p>Собери как можно больше еды, избегая стен и собственного хвоста</p>
+            <div class="difficulty">
+                <label for="difficulty">Уровень сложности:</label>
+                <select id="difficulty" class="difficulty-select">
+                    <option value="easy">Лёгкий</option>
+                    <option value="medium" selected>Средний</option>
+                    <option value="hard">Сложный</option>
+                    <option value="extreme">Экстрим</option>
+                </select>
+            </div>
+            <button id="start-btn" class="icon-btn"><i class="fas fa-play"></i> Играть</button>
+        </div>
+        
+        <div id="pause-overlay" class="overlay hidden">
+            <h2>ПАУЗА</h2>
+            <p>Игра приостановлена</p>
+            <button id="resume-btn" class="icon-btn"><i class="fas fa-play"></i> Продолжить</button>
+        </div>
+        
+        <div id="game-over-overlay" class="overlay hidden">
+            <h2>ИГРА ОКОНЧЕНА</h2>
+            <p>Ваш счёт: <span id="final-score">0</span></p>
+            <button id="restart-btn" class="icon-btn"><i class="fas fa-redo"></i> Новая игра</button>
+        </div>
+    </main>
+
+    <div class="desktop-controls">
+        <div class="action-buttons">
+            <button id="pause-btn" class="icon-btn"><i class="fas fa-pause"></i> Пауза</button>
+            <button id="restart-desktop-btn" class="icon-btn"><i class="fas fa-redo"></i> Рестарт</button>
+        </div>
+    </div>
+
+    <nav class="mobile-controls">
+        <div class="controls">
+            <div class="d-pad">
+                <button id="up-btn" aria-label="Вверх"><i class="fas fa-arrow-up"></i></button>
+                <button id="left-btn" aria-label="Влево"><i class="fas fa-arrow-left"></i></button>
+                <button id="right-btn" aria-label="Вправо"><i class="fas fa-arrow-right"></i></button>
+                <button id="down-btn" aria-label="Вниз"><i class="fas fa-arrow-down"></i></button>
+            </div>
+            <div class="action-buttons">
+                <button id="pause-toggle-btn" class="icon-btn"><i class="fas fa-pause"></i> Пауза</button>
+                <button id="mobile-restart-btn" class="icon-btn"><i class="fas fa-redo"></i> Рестарт</button>
+            </div>
+        </div>
+    </nav>
+
+    <footer class="fade-in">
+        <p>Управление: WASD или стрелки. Пробел - пауза, R - рестарт</p>
+    </footer>
+
+    <script>
+        // Константы игры
+        const GRID_SIZE = 20; // Размер сетки (20x20 клеток)
+        const BASE_SPEED = 150; // Базовая скорость (мс между ходами)
+        const SPEED_INCREMENT = 2; // На сколько уменьшается интервал при росте скорости
+        const MIN_SPEED = 40; // Минимальная скорость (максимальная сложность)
+
+        // Настройки сложности
+        const DIFFICULTY_SETTINGS = {
+            easy: { speed: 170, speedIncrement: 1, name: "Лёгкий" },
+            medium: { speed: 140, speedIncrement: 2, name: "Средний" },
+            hard: { speed: 110, speedIncrement: 3, name: "Сложный" },
+            extreme: { speed: 80, speedIncrement: 4, name: "Экстрим" }
+        };
+
+        // Переменные игры
+        let canvas, ctx;
+        let snake = []; // Массив сегментов змейки
+        let food = {}; // Позиция еды
+        let direction = 'right'; // Текущее направление
+        let nextDirection = 'right'; // Следующее направление (для обработки ввода)
+        let score = 0;
+        let highScore = localStorage.getItem('snakeHighScore') || 0;
+        let gameInterval;
+        let gameSpeed = BASE_SPEED;
+        let speedIncrement = SPEED_INCREMENT;
+        let isPaused = false;
+        let isGameOver = false;
+        let gameStarted = false;
+        let cellSize; // Размер клетки
+
+        // Инициализация игры
+        function init() {
+            canvas = document.getElementById('game-canvas');
+            ctx = canvas.getContext('2d');
+            
+            // Настройка размера canvas для высокого DPI дисплеев
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            
+            // Вычисление размера клетки
+            cellSize = canvas.width / GRID_SIZE / dpr;
+            
+            // Установка рекорда
+            document.getElementById('high-score').textContent = highScore;
+            
+            // Назначение обработчиков событий
+            setupEventListeners();
+            
+            // Первоначальная отрисовка
+            drawStatic();
+        }
+
+        // Отрисовка статического экрана
+        function drawStatic() {
+            // Очистка canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Отрисовка сетки
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 0.5;
+            
+            for (let i = 0; i <= GRID_SIZE; i++) {
+                // Вертикальные линии
+                ctx.beginPath();
+                ctx.moveTo(i * cellSize, 0);
+                ctx.lineTo(i * cellSize, canvas.height);
+                ctx.stroke();
+                
+                // Горизонтальные линии
+                ctx.beginPath();
+                ctx.moveTo(0, i * cellSize);
+                ctx.lineTo(canvas.width, i * cellSize);
+                ctx.stroke();
+            }
+            
+            // Отрисовка логотипа
+            ctx.font = 'bold 40px Arial';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.textAlign = 'center';
+            ctx.fillText('SNAKE', canvas.width / 2, canvas.height / 2);
+        }
+
+        // Начать игру
+        function startGame() {
+            const difficulty = document.getElementById('difficulty').value;
+            gameSpeed = DIFFICULTY_SETTINGS[difficulty].speed;
+            speedIncrement = DIFFICULTY_SETTINGS[difficulty].speedIncrement;
+            
+            resetGame();
+            document.getElementById('start-overlay').classList.add('hidden');
+            gameStarted = true;
+        }
+
+        // Сброс состояния игры
+        function resetGame() {
+            // Очистка змейки и создание новой
+            snake = [];
+            // Начальная змейка: 3 сегмента в центре
+            const center = Math.floor(GRID_SIZE / 2);
+            for (let i = 0; i < 3; i++) {
+                snake.push({ x: center - i, y: center });
+            }
+            
+            // Сброс направления
+            direction = 'right';
+            nextDirection = 'right';
+            
+            // Сброс счета и скорости
+            score = 0;
+            document.getElementById('score').textContent = score;
+            
+            // Генерация еды
+            generateFood();
+            
+            // Сброс состояния игры
+            isPaused = false;
+            isGameOver = false;
+            
+            // Скрытие оверлеев
+            document.getElementById('pause-overlay').classList.add('hidden');
+            document.getElementById('game-over-overlay').classList.add('hidden');
+            
+            // Очистка предыдущего интервала
+            if (gameInterval) clearInterval(gameInterval);
+            
+            // Запуск игрового цикла
+            gameInterval = setInterval(gameLoop, gameSpeed);
+        }
+
+        // Генерация еды в случайной позиции
+        function generateFood() {
+            let newFood;
+            let isFoodOnSnake;
+            
+            // Генерируем еду, пока не найдем позицию, не занятую змейкой
+            do {
+                newFood = {
+                    x: Math.floor(Math.random() * GRID_SIZE),
+                    y: Math.floor(Math.random() * GRID_SIZE)
+                };
+                
+                isFoodOnSnake = snake.some(segment => 
+                    segment.x === newFood.x && segment.y === newFood.y
+                );
+            } while (isFoodOnSnake);
+            
+            food = newFood;
+        }
+
+        // Основной игровой цикл
+        function gameLoop() {
+            if (isPaused || isGameOver) return;
+            
+            update(); // Обновление состояния игры
+            draw();   // Отрисовка игры
+        }
+
+        // Обновление состояния игры
+        function update() {
+            // Обновление направления
+            direction = nextDirection;
+            
+            // Сохранение позиции головы для проверки столкновений
+            const head = { ...snake[0] };
+            
+            // Перемещение головы в зависимости от направления
+            switch (direction) {
+                case 'up':    head.y--; break;
+                case 'down':  head.y++; break;
+                case 'left':  head.x--; break;
+                case 'right': head.x++; break;
+            }
+            
+            // Проверка столкновения со стенами
+            if (head.x < 0 || head.x >= GRID_SIZE || 
+                head.y < 0 || head.y >= GRID_SIZE) {
+                gameOver();
+                return;
+            }
+            
+            // Проверка столкновения с собой
+            if (snake.some(segment => segment.x === head.x && segment.y === head.y)) {
+                gameOver();
+                return;
+            }
+            
+            // Добавление новой головы
+            snake.unshift(head);
+            
+            // Проверка, съела ли змейка еду
+            if (head.x === food.x && head.y === food.y) {
+                // Увеличение счета
+                score++;
+                document.getElementById('score').textContent = score;
+                
+                // Обновление рекорда
+                if (score > highScore) {
+                    highScore = score;
+                    document.getElementById('high-score').textContent = highScore;
+                    localStorage.setItem('snakeHighScore', highScore);
+                }
+                
+                // Генерация новой еды
+                generateFood();
+                
+                // Увеличение скорости (уменьшение интервала)
+                if (gameSpeed > MIN_SPEED) {
+                    gameSpeed -= speedIncrement;
+                    clearInterval(gameInterval);
+                    gameInterval = setInterval(gameLoop, gameSpeed);
+                }
+            } else {
+                // Если еда не съедена, удаляем хвост
+                snake.pop();
+            }
+        }
+
+        // Отрисовка игры
+        function draw() {
+            // Очистка canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Отрисовка сетки
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 0.5;
+            
+            for (let i = 0; i <= GRID_SIZE; i++) {
+                // Вертикальные линии
+                ctx.beginPath();
+                ctx.moveTo(i * cellSize, 0);
+                ctx.lineTo(i * cellSize, canvas.height);
+                ctx.stroke();
+                
+                // Горизонтальные линии
+                ctx.beginPath();
+                ctx.moveTo(0, i * cellSize);
+                ctx.lineTo(canvas.width, i * cellSize);
+                ctx.stroke();
+            }
+            
+            // Отрисовка змейки
+            snake.forEach((segment, index) => {
+                if (index === 0) {
+                    // Отрисовка головы змейки
+                    ctx.fillStyle = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--snake-head-color');
+                } else {
+                    // Отрисовка тела змейки
+                    ctx.fillStyle = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--snake-color');
+                }
+                
+                // Добавляем скругление углов
+                ctx.beginPath();
+                ctx.roundRect(
+                    segment.x * cellSize, 
+                    segment.y * cellSize, 
+                    cellSize, 
+                    cellSize,
+                    5
+                );
+                ctx.fill();
+            });
+            
+            // Отрисовка еды с эффектом пульсации
+            ctx.fillStyle = getComputedStyle(document.documentElement)
+                .getPropertyValue('--food-color');
+            
+            // Создаем эффект пульсации
+            const pulseSize = 0.9 + 0.1 * Math.sin(Date.now() / 200);
+            
+            ctx.beginPath();
+            ctx.arc(
+                food.x * cellSize + cellSize/2, 
+                food.y * cellSize + cellSize/2, 
+                cellSize/2 * pulseSize, 
+                0, 
+                Math.PI * 2
+            );
+            ctx.fill();
+        }
+
+        // Обработка окончания игры
+        function gameOver() {
+            isGameOver = true;
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('game-over-overlay').classList.remove('hidden');
+        }
+
+        // Переключение паузы
+        function togglePause() {
+            if (!gameStarted) return;
+            
+            isPaused = !isPaused;
+            
+            if (isPaused) {
+                document.getElementById('pause-overlay').classList.remove('hidden');
+            } else {
+                document.getElementById('pause-overlay').classList.add('hidden');
+            }
+        }
+
+        // Настройка обработчиков событий
+        function setupEventListeners() {
+            // Обработка клавиатуры
+            document.addEventListener('keydown', e => {
+                switch (e.key) {
+                    case 'ArrowUp':
+                    case 'w':
+                    case 'W':
+                    case 'ц':
+                    case 'Ц':
+                        if (direction !== 'down') nextDirection = 'up';
+                        break;
+                    case 'ArrowDown':
+                    case 's':
+                    case 'S':
+                    case 'ы':
+                    case 'Ы':
+                        if (direction !== 'up') nextDirection = 'down';
+                        break;
+                    case 'ArrowLeft':
+                    case 'a':
+                    case 'A':
+                    case 'ф':
+                    case 'Ф':
+                        if (direction !== 'right') nextDirection = 'left';
+                        break;
+                    case 'ArrowRight':
+                    case 'd':
+                    case 'D':
+                    case 'в':
+                    case 'В':
+                        if (direction !== 'left') nextDirection = 'right';
+                        break;
+                    case ' ':
+                        if (gameStarted) togglePause();
+                        break;
+                    case 'r':
+                    case 'R':
+                    case 'к':
+                    case 'К':
+                        if (gameStarted) resetGame();
+                        break;
+                }
+            });
+            
+            // Кнопка начала игры
+            document.getElementById('start-btn').addEventListener('click', startGame);
+            
+            // Кнопки для десктопной версии
+            document.getElementById('pause-btn').addEventListener('click', () => {
+                if (gameStarted) togglePause();
+            });
+            
+            document.getElementById('restart-desktop-btn').addEventListener('click', () => {
+                if (gameStarted) resetGame();
+            });
+            
+            // Кнопки управления для мобильных устройств
+            document.getElementById('up-btn').addEventListener('click', () => {
+                if (direction !== 'down') nextDirection = 'up';
+            });
+            
+            document.getElementById('down-btn').addEventListener('click', () => {
+                if (direction !== 'up') nextDirection = 'down';
+            });
+            
+            document.getElementById('left-btn').addEventListener('click', () => {
+                if (direction !== 'right') nextDirection = 'left';
+            });
+            
+            document.getElementById('right-btn').addEventListener('click', () => {
+                if (direction !== 'left') nextDirection = 'right';
+            });
+            
+            document.getElementById('pause-toggle-btn').addEventListener('click', () => {
+                if (gameStarted) togglePause();
+            });
+            
+            document.getElementById('mobile-restart-btn').addEventListener('click', () => {
+                if (gameStarted) resetGame();
+            });
+            
+            // Кнопки в оверлеях
+            document.getElementById('resume-btn').addEventListener('click', togglePause);
+            document.getElementById('restart-btn').addEventListener('click', () => {
+                resetGame();
+                document.getElementById('game-over-overlay').classList.add('hidden');
+            });
+        }
+
+        // Запуск игры при загрузке страницы
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
